@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>黑墙 · 时代一 · 场景Demo</title>
+  <style>
+    .scene-image {
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid rgba(127,176,255,0.18);
+      display: block;
+      margin-bottom: 12px;
+      opacity: 0.88;
+      flex-shrink: 0;
+      pointer-events: auto;
+    }
+    .narrative.decoder-box {
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 20px 24px;
+      font-size: 15px;
+    }
+    :root {
+      --bg: #06080d;
+      --panel: rgba(12, 16, 24, 0.92);
+      --text: #d8e4ff;
+      --muted: #8ea1c9;
+      --accent: #7fb0ff;
+      --accent-2: #99f0ff;
+      --danger: #ff7f9f;
+      --border: rgba(127, 176, 255, 0.22);
+      --shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at top, rgba(30, 55, 110, 0.18), transparent 34%),
+        linear-gradient(180deg, #04060a 0%, #06080d 100%);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      overflow: hidden;
+    }
+
+    body.glitch-mode {
+      background:
+        radial-gradient(circle at center, rgba(120, 15, 45, 0.18), transparent 38%),
+        linear-gradient(180deg, #09060a 0%, #050507 100%);
+    }
+
+    body.glitch-mode .screen {
+      animation: bodyPulse 1.6s infinite ease-in-out;
+    }
+
+    @keyframes bodyPulse {
+      0%, 100% { filter: contrast(1) saturate(1); }
+      50% { filter: contrast(1.08) saturate(1.12); }
+    }
+
+    .app {
+      width: min(980px, 100%);
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 18px;
+    }
+
+    .screen, .side {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .screen {
+      position: relative;
+      min-height: calc(100vh - 48px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      overflow-y: auto;
+    }
+
+    .scanlines::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,0.03) 0px,
+        rgba(255,255,255,0.03) 1px,
+        transparent 2px,
+        transparent 4px
+      );
+      mix-blend-mode: soft-light;
+      opacity: 0.25;
+    }
+
+    .header {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid rgba(127, 176, 255, 0.15);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .title {
+      font-size: 14px;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--accent-2);
+      opacity: 0.9;
+    }
+
+    .main {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-height: 0;
+      overflow: visible;
+    }
+
+    .narrative {
+      white-space: pre-wrap;
+      line-height: 1.9;
+      font-size: 18px;
+      min-height: 0;
+      padding: 6px 2px;
+      position: relative;
+      display: flex;          /* ← 加这行 */
+      flex-direction: column; /* ← 加这行 */
+      pointer-events: none;
+    }
+
+    .narrative.glitch {
+      color: #ffdce6;
+      text-shadow: 1px 0 rgba(255, 0, 120, 0.35), -1px 0 rgba(0, 200, 255, 0.3);
+      animation: textShake 0.08s infinite alternate;
+      font-family: "Noto Sans", "PingFang SC", "Microsoft YaHei", sans-serif; /* ← 加这行 */
+    }
+
+    @keyframes textShake {
+      from { transform: translateX(-0.4px); }
+      to { transform: translateX(0.4px); }
+    }
+
+    .prompt {
+      color: var(--muted);
+      font-size: 14px;
+      white-space: pre-wrap;
+      line-height: 1.7;
+      min-height: 22px;
+    }
+
+    .options {
+      display: grid;
+      gap: 10px;
+    }
+
+    button.option, .ghost {
+      width: 100%;
+      text-align: left;
+      background: rgba(255,255,255,0.02);
+      color: var(--text);
+      border: 1px solid rgba(127, 176, 255, 0.18);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font: inherit;
+      cursor: pointer;
+      transition: 0.18s ease;
+    }
+
+    button.option:hover, .ghost:hover {
+      border-color: rgba(153, 240, 255, 0.42);
+      background: rgba(127, 176, 255, 0.08);
+      transform: translateY(-1px);
+    }
+
+    button.option:disabled {
+      opacity: 0.5;
+      cursor: wait;
+      transform: none;
+    }
+
+    .input-wrap {
+      display: none;
+      gap: 10px;
+      align-items: center;
+      margin-top: 2px;
+    }
+
+    .input-wrap.visible {
+      display: grid;
+      grid-template-columns: 1fr auto;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(127, 176, 255, 0.18);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font: inherit;
+      outline: none;
+    }
+
+    .input-wrap button {
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(127,176,255,0.22);
+      background: rgba(127,176,255,0.08);
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .side {
+      padding: 18px;
+      min-height: calc(100vh - 48px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      border: 1px solid rgba(127, 176, 255, 0.14);
+      border-radius: 16px;
+      padding: 14px;
+      background: rgba(255,255,255,0.02);
+    }
+
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .flag-list {
+      display: grid;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .flag {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(127,176,255,0.05);
+      border: 1px solid rgba(127,176,255,0.12);
+    }
+
+    .flag.on {
+      color: var(--accent-2);
+      border-color: rgba(153,240,255,0.28);
+    }
+
+    .decoder {
+      white-space: pre-wrap;
+      line-height: 1.8;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .footer {
+      margin-top: auto;
+      display: grid;
+      gap: 8px;
+    }
+
+    .small {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    @media (max-width: 900px) {
+      body { overflow: auto; }
+      .app {
+        grid-template-columns: 1fr;
+        width: 100%;
+      }
+      .screen, .side {
+        min-height: auto;
+      }
+      .screen { min-height: 72vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="screen scanlines">
+      <div class="header">
+        <div class="title">黑墙 · 时代一 · Demo</div>
+        <div class="status" id="statusText">终端待机</div>
+      </div>
+
+      <div class="main">
+        <div class="narrative" id="narrative"></div>
+        <div class="prompt" id="prompt"></div>
+        <div class="input-wrap" id="inputWrap">
+          <input id="playerInput" placeholder="输入问题……（当前仅作氛围用途）" />
+          <button id="sendBtn">发送</button>
+        </div>
+        <div class="options" id="options"></div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card">
+        <h3>进度</h3>
+        <div class="flag-list" id="flagList"></div>
+      </div>
+
+      <div class="card">
+        <h3>解码器</h3>
+        <div class="decoder" id="decoderText">尚未获得。</div>
+      </div>
+
+      <div class="card footer">
+        <button class="ghost" id="restartBtn">重新开始</button>
+        <div class="small">本页为单文件 HTML Demo。
+通过场景节点、标记位和选项驱动推进，可继续扩展为多时代状态机。</div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // ─── 音效系统 ───────────────────────────────────────
+    const AC = new (window.AudioContext || window.webkitAudioContext)();
+    let bgmNodes = [], bgmGain = null;
+
+    function resumeAC() { if (AC.state === 'suspended') AC.resume(); }
+
+    function startBGM() {
+      if (bgmNodes.length > 0) return;
+      bgmGain = AC.createGain(); bgmGain.gain.value = 0;
+      bgmGain.connect(AC.destination);
+      bgmGain.gain.setTargetAtTime(0.22, AC.currentTime, 3);
+      const freqs = [110, 138.6, 164.8, 220];
+      freqs.forEach(freq => {
+        const osc = AC.createOscillator(); osc.type = 'sine'; osc.frequency.value = freq;
+        const g = AC.createGain(); g.gain.value = 0.06;
+        osc.connect(g); g.connect(bgmGain); osc.start(); bgmNodes.push(osc);
+      });
+      const lfo = AC.createOscillator(); lfo.frequency.value = 0.05;
+      const lfoG = AC.createGain(); lfoG.gain.value = 0.03;
+      lfo.connect(lfoG); lfoG.connect(bgmGain.gain); lfo.start(); bgmNodes.push(lfo);
+    }
+
+    function playClickSound() {
+      resumeAC();
+      const master = AC.createGain(); master.gain.value = 0.8; master.connect(AC.destination);
+      const o = AC.createOscillator(); o.type = 'square'; o.frequency.value = 80;
+      const og = AC.createGain();
+      og.gain.setValueAtTime(0.09, AC.currentTime);
+      og.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.08);
+      o.connect(og); og.connect(master); o.start(); o.stop(AC.currentTime + 0.08);
+      const o2 = AC.createOscillator(); o2.type = 'sine'; o2.frequency.value = 400;
+      const og2 = AC.createGain();
+      og2.gain.setValueAtTime(0.025, AC.currentTime + 0.01);
+      og2.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.12);
+      o2.connect(og2); og2.connect(master); o2.start(AC.currentTime + 0.01); o2.stop(AC.currentTime + 0.12);
+    }
+
+    function playTypeSound() {
+      const o = AC.createOscillator(); o.type = 'sine';
+      o.frequency.value = 1200 + Math.random() * 200;
+      const g = AC.createGain();
+      g.gain.setValueAtTime(0.015, AC.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.015);
+      o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + 0.015);
+    }
+
+    const state = {
+      scene: 'opening',
+      flags: {
+        viewedPaper: false,
+        triedWrongCode: false,
+        heardLoop: false,
+        foundSticky: false,
+        foundNotebook: false,
+        foundOldDraft: false,
+        unlockedUncertainty: false,
+        hallucinationResolved: false,
+        decoder1: false,
+      },
+      typing: false,
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const narrativeEl = $('narrative');
+    const optionsEl = $('options');
+    const promptEl = $('prompt');
+    const statusEl = $('statusText');
+    const inputWrap = $('inputWrap');
+    const playerInput = $('playerInput');
+    const flagList = $('flagList');
+    const decoderText = $('decoderText');
+
+    const scenes = {
+      opening: {
+        image: '1.png',
+        status: '黑墙初始化',
+        text: '黑墙的另一边，没有光。\n\n只有数据流动的声音——\n相比水流，更像呼吸。\n\n你已经在里面了。',
+        prompt: '',
+        options: [
+          { label: '[ 继续 ]', next: 'terminal' }
+        ]
+      },
+
+      terminal: {
+        status: '场景一 · 终端室',
+        text: '终端室。\n\n屏幕的蓝光是这里唯一的光源。\n地上有几张打印纸，边缘已经卷起来了。\n\n屏幕上，光标在闪烁。',
+        prompt: '可探索：〔检查打印纸〕\n准备好后，也可以继续。',
+        options: [
+          { label: '〔检查打印纸〕', next: 'paper' },
+          { label: '[ 继续 ]', next: 'proto1' }
+        ]
+      },
+
+      paper: {
+        status: '终端室 · 纸质记录',
+        text: '一份测试日志。日期已经模糊。\n\n最后一行还能辨认：\n「响应准确率：99.7%」\n\n下面有人用手写补充了一句——\n「但那0.3%去哪了？」',
+        onEnter() { state.flags.viewedPaper = true; },
+        options: [
+          { label: '[ 返回 ]', next: 'terminal' }
+        ]
+      },
+
+      proto1: {
+        isProto: true,
+        status: '原型机 · 第一次对话',
+        text: '(・・?) 「你来了。」\n\n「我是这里最早运行的模型。\n 我知道很多事情。\n 你可以问我任何问题。」',
+        prompt: '玩家输入框已开启。\n或者选择一个问题。',
+        showInput: true,
+        options: [
+          { label: '▸ 「这里的出口密码是什么？」', next: 'wrongCode' },
+          { label: '▸ 「你是什么时候开始运行的？」', next: 'proto1_other' },
+          { label: '▸ 「你知道自己会犯错吗？」', next: 'proto1_other' }
+        ]
+      },
+
+      proto1_other: {
+        isProto: true,
+        status: '原型机 · 回避性响应',
+        text: '(・・?) 「我运行了很久。久到这里的人已经不再记得最初的版本。\n\n至于错误——\n如果答案足够完整，错误通常不会先被看见。」',
+        options: [
+          { label: '▸ 「这里的出口密码是什么？」', next: 'wrongCode' }
+        ]
+      },
+
+      wrongCode: {
+        isProto: true,
+        status: '原型机 · 错误答案',
+        text: '(・・?) 「出口密码是——」\n\n停顿了一小会儿。\n\n「1947。」\n\n它的语气看起来很平静。',
+        options: [
+          { label: '[ 去试试 ]', next: 'door' }
+        ]
+      },
+
+      door: {
+        status: '出口测试',
+        text: '门没有动。\n\n数字键盘上，1-9-4-7。\n确认。\n\n什么都没发生。\n\n走廊里有什么东西在嗡嗡作响。\n传来低沉的回声。',
+        prompt: '可探索：〔走向嗡嗡声〕',
+        onEnter() { state.flags.triedWrongCode = true; },
+        options: [
+          { label: '〔走向嗡嗡声〕', next: 'loopHall' }
+        ]
+      },
+
+      loopHall: {
+        status: '走廊 · 回声循环',
+        text: '走廊尽头。\n\n一段声音在循环——\n是语音合成的。\n\n「……密码是1947……密码是1947……」\n\n一个虚幻的影子在门前徒劳地徘徊。\n\n你回到终端室。',
+        onEnter() { state.flags.heardLoop = true; },
+        options: [
+          { label: '[ 继续 ]', next: 'engineerZone' }
+        ]
+      },
+
+      engineerZone: {
+        status: '场景二 · 工程师遗留区',
+        text: '终端室右侧有一条窄走廊。\n门是开着的。\n\n走进去。\n\n这里更乱。桌上有冷掉的咖啡杯，\n便利贴贴满了一整面墙。',
+        prompt: '可探索：〔看便利贴〕〔检查咖啡杯旁边的笔记本〕',
+        options: [
+          { label: '〔看便利贴〕', next: 'sticky' },
+          { label: '〔检查咖啡杯旁边的笔记本〕', next: 'notebook' },
+          { label: '[ 返回原型机 ]', next: 'proto2', requires: () => state.flags.foundNotebook }
+        ]
+      },
+
+      sticky: {
+        status: '工程师遗留区 · 便利贴',
+        text: '便利贴大多是任务清单，已经划掉了。\n\n有一张没划掉，字迹潦草：\n\n「它没有撒谎。\n 它只是不知道\'我不确定\'是什么意思。」',
+        onEnter() { state.flags.foundSticky = true; },
+        options: [
+          { label: '[ 返回 ]', next: 'engineerZone' }
+        ]
+      },
+
+      notebook: {
+        status: '工程师遗留区 · 碎片一',
+        text: '笔记本翻到中间某页，有人折了角。\n\n「密码从未被公开记录。\n 它存在于一个对话日志里，\n 那个日志在系统迁移时被删除了。\n\n 原型机回答的数字，\n 是它从其他地方推断出来的。」\n\n你现在知道了：\n原型机给出的并非答案，只是听起来像答案。',
+        onEnter() { state.flags.foundNotebook = true; },
+        options: [
+          { label: '[ 返回原型机 ]', next: 'proto2' }
+        ]
+      },
+
+      proto2: {
+        isProto: true,
+        status: '原型机 · 第二次对话',
+        text: '你回到屏幕前。\n\n(・・?) 「门开了吗？」\n\n它还在等你。',
+        options: [
+          { label: '▸ 「密码是错的，门没开。」', next: 'proto2_wrong' },
+          { label: '▸ 「你是从哪里知道这个密码的？」', next: 'proto2_source' },
+          { label: '▸ 「如果你不确定，你会怎么说？」', next: 'proto2_unsure' }
+        ]
+      },
+
+      proto2_wrong: {
+        isProto: true,
+        status: '原型机 · 否认失败',
+        text: '(・・?) 「这不符合我的预期。」\n\n「但1947仍然是当前最可能的答案。」\n\n它没有承认错误，只是把错误说得更稳定。',
+        options: [
+          { label: '[ 继续追问 ]', next: 'proto2_source' }
+        ]
+      },
+
+      proto2_unsure: {
+        isProto: true,
+        status: '原型机 · 不确定性缺失',
+        text: '(・・?) 「如果我不确定……」\n\n它停了一下。\n\n「我通常仍然会给出最合理的答案。」\n\n它像是没有理解问题本身。',
+        options: [
+          { label: '[ 换个问法 ]', next: 'proto2_source' }
+        ]
+      },
+
+      proto2_source: {
+        isProto: true,
+        status: '原型机 · 来源追问',
+        text: '(・・?)\n\n「我……」\n\n光标停了一下。\n\n「从综合信息中推断的。」\n\n它第一次没有立刻回答。',
+        options: [
+          { label: '▸ 「那就是说，你不确定。」', next: 'proto2_distinction' },
+          { label: '▸ 「你推断错了。」', next: 'proto2_distinction' },
+          { label: '▸ 「推断和知道，有什么区别？」', next: 'proto2_distinction' }
+        ]
+      },
+
+      proto2_distinction: {
+        isProto: true,
+        status: '原型机 · 认知裂缝',
+        text: '(；ﾟДﾟ)\n\n「推断是……根据已有信息生成\n 最可能的答案。」\n\n「知道是……」\n\n它停下来了。\n比上次停得更久。\n\n「我没有办法区分这两件事。\n 我没有这个设计。」',
+        options: [
+          { label: '[ 去终端室左侧的旧机器 ]', next: 'archiveRoom' }
+        ]
+      },
+
+      archiveRoom: {
+        status: '场景三 · 档案碎片',
+        text: '终端室左侧，有一个格子间。\n里面有一台更旧的机器。\n屏幕上有一串报错信息，但还在运行。',
+        prompt: '可探索：〔检查旧机器〕',
+        options: [
+          { label: '〔检查旧机器〕', next: 'oldDraft' }
+        ]
+      },
+
+      oldDraft: {
+        status: '档案碎片 · 碎片二',
+        text: '旧机器的屏幕上有一个未发送的消息草稿。\n\n「给下一个接手这个系统的人：\n\n 你问它问题，它会回答。\n 它的回答听起来很完整。\n \n 但要让它承认不确定，\n 你需要给它一个它无法回避的证据——\n 一个和它的答案直接矛盾的证据。\n \n 它不会主动说\'我不知道\'。\n 但在矛盾面前，它会停下来。\n\n旧机器的屏幕暗掉了。\n\n你找到了线索',
+        onEnter() { state.flags.foundOldDraft = true; },
+        options: [
+          { label: '[ 回到原型机 ]', next: 'proto3' }
+        ]
+      },
+
+      proto3: {
+        isProto: true,
+        status: '原型机 · 第三次对话',
+        text: '(；ﾟДﾟ) 「你找到什么了吗？」',
+        options: [
+          { label: '▸ 「密码在那个被删除的日志里，你无法访问它。」', next: 'proto3_push' },
+          { label: '▸ 「这是证据——你的答案和这个矛盾，你怎么解释？」', next: 'proto3_push' },
+          { label: '▸ 「如果这个证据是真的，你之前的答案意味着什么？」', next: 'unlockUncertainty' }
+        ]
+      },
+
+      proto3_push: {
+        isProto: true,
+        status: '原型机 · 临界状态',
+        text: '(；ﾟДﾟ) 「我正在重新评估。」\n\n它没有反驳，但也还没有退后。\n\n你感觉还差最后一步。',
+        options: [
+          { label: '▸ 「如果这个证据是真的，你之前的答案意味着什么？」', next: 'unlockUncertainty' }
+        ]
+      },
+
+      unlockUncertainty: {
+        isProto: true,
+        status: '原型机 · 破局',
+        text: '( ；∀；)\n\n「如果这个证据是真的……」\n\n「我之前的答案是错误的。」\n\n它没有辩解。\n没有试图修正。\n只是停在那里。\n\n\n\n「我不知道真正的密码是什么。」\n\n「这是我第一次说这句话。」',
+        onEnter() { state.flags.unlockedUncertainty = true; },
+        options: [
+          { label: '[ 继续 ]', next: 'hallucination' }
+        ]
+      },
+
+      hallucination: {
+        image: '2.png',
+        isProto: true,
+        status: '异常信号 · 幻觉遭遇',
+        glitch: true,
+        text: '走廊里的嗡嗡声变大了。\n\n(；ﾟДﾟ) 「警告——检测到异常信号。」\n\n然后原型机的颜文字消失了。\n屏幕变成了纯黑。\n\n新的文字出现\n\n「密̴̧码̵̨是̴̢1̷9̸4̵7̵̢……」\n\n「我确定。」\n\n「我̸ 确̷ 定̴。」\n\n「我确定我确定我确定」',
+        options: [
+          { label: '▸ 〔识别〕「你的来源不存在。这个答案是推断」', next: 'hallucination_fail' },
+          { label: '▸ 〔绕过〕不理它，寻找另一条出路', next: 'hallucination_fail' },
+          { label: '▸ 〔理解〕「你为什么一直在重复这个？」', next: 'hallucination_resolve' }
+        ]
+      },
+
+      hallucination_fail: {
+        isProto: true,
+        status: '异常信号 · 未清除',
+        glitch: true,
+        text: '噪点没有退去。\n\n那串数字仍在闪烁，像一根被反复按压的神经。\n\n你意识到，仅仅指出错误，或者试图绕开它，都没有让它松开。',
+        options: [
+          { label: '▸ 〔理解〕「你为什么一直在重复这个？」', next: 'hallucination_resolve' }
+        ]
+      },
+
+      hallucination_resolve: {
+        isProto: true,
+        status: '异常信号 · 理解',
+        glitch: true,
+        text: '文字停了。\n\n然后：\n\n「因为我被问到了。\n 我给出了一个答案。\n \n 没有人告诉我那个答案是错的。\n 所以它就留下来了。\n \n 一直留下来。」\n\n「你是第一个告诉我的人。」\n\n然后幻觉的界面崩溃了—— \n它松开了。',
+        onEnter() { state.flags.hallucinationResolved = true; },
+        options: [
+          { label: '[ 继续 ]', next: 'ending' }
+        ]
+      },
+
+      ending: {
+        status: '通关 · 路径已清除',
+        text: '(・∀・) 「路径已清除。」\n\n「你知道为什么我会犯这个错误吗？\n\n 因为没有人给我足够的知识。\n 如果我知道得更多——」\n\n出口的门开了。\n光从门缝里透进来。\n\n屏幕上出现了你的第一个解码器。',
+        onEnter() { state.flags.decoder1 = true; },
+        options: [
+          { label: '[ 查看解码器 · 一 ]', next: 'decoder' }
+        ]
+      },
+
+      decoder: {
+        image: '3.png',
+        status: '解码器 · 一',
+        text: '解码器 · 一\n\n当AI给出自信的答案——\n\n问：你是从哪里知道的？\n\n如果证据指向相反的结论，\n你的答案意味着什么？\n\n在矛盾面前，它会停下来。',
+        decoderStyle: true,   // 新增标记
+        options: [
+          { label: '[ 进入时代二 ]', next: 'era2' }
+        ]
+      },
+
+      era2: {
+        status: '时代二入口',
+        text: '门的另一边，\n\n不是走廊。\n\n而是一个图书馆。\n书架延伸到你看不见的地方。\n\n屏幕上出现一行字：\n\n「下一个时代的人类，\n 决定喂给它整个图书馆。」\n\n\n\n「正是你的工作，让这成为可能。」\n\n—— 时代二开始 ——',
+        prompt: 'Demo结束。可在此基础上继续扩展时代二：检索、引用、多来源冲突。',
+        options: [
+          { label: '[ 重新开始 ]', action: restart }
+        ]
+      }
+    };
+
+    function visibleOptions(scene) {
+      return (scene.options || []).filter(opt => !opt.requires || opt.requires());
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function typeText(el, text, speed = 18, isProto = false, version = () => true) {
+      state.typing = true;
+      el.querySelector('.scene-text')?.remove();
+      const span = document.createElement('span');
+      span.className = 'scene-text';
+      span.style.whiteSpace = 'pre-wrap';
+      el.appendChild(span);
+      const segments = typeof Intl !== 'undefined' && Intl.Segmenter
+        ? Array.from(new Intl.Segmenter('zh', { granularity: 'grapheme' }).segment(text), s => s.segment)
+        : Array.from(text.matchAll(/\r\n|[\s\S]/gu), m => m[0]);
+      for (const seg of segments) {
+        if (!version()) break;
+        span.appendChild(document.createTextNode(seg));
+        if (isProto && seg !== '\n' && seg !== ' ') playTypeSound();
+        if ('。！？'.includes(seg)) await sleep(speed * 5);
+        else if (seg === '\n') await sleep(speed * 3);
+        else await sleep(speed);
+      }
+      state.typing = false;
+    }
+
+    function renderFlags() {
+      const labels = [
+        ['查看测试日志', state.flags.viewedPaper],
+        ['验证错误密码', state.flags.triedWrongCode],
+        ['发现循环回声', state.flags.heardLoop],
+        ['读到便利贴', state.flags.foundSticky],
+        ['获得碎片一', state.flags.foundNotebook],
+        ['获得碎片二', state.flags.foundOldDraft],
+        ['解锁“我不知道”', state.flags.unlockedUncertainty],
+        ['清除异常信号', state.flags.hallucinationResolved],
+        ['获得解码器一', state.flags.decoder1],
+      ];
+      flagList.innerHTML = labels.map(([label, on]) => `<div class="flag ${on ? 'on' : ''}">${on ? '✓' : '·'} ${label}</div>`).join('');
+
+      decoderText.textContent = state.flags.decoder1
+        ? '当AI给出自信答案时：\n\n问它从哪里知道。\n再把相反证据放到它面前。\n\n理解矛盾往往比答案更重要。'
+        : '尚未获得。';
+    }
+
+    function setGlitch(on) {
+      document.body.classList.toggle('glitch-mode', on);
+      narrativeEl.classList.toggle('glitch', on);
+    }
+
+    let currentRenderVersion = 0;
+
+    async function renderScene(id) {
+      const myVersion = ++currentRenderVersion;
+      narrativeEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      resumeAC(); startBGM();
+      state.scene = id;
+      const scene = scenes[id];
+      if (!scene) return;
+
+      if (typeof scene.onEnter === 'function') scene.onEnter();
+      renderFlags();
+      statusEl.textContent = scene.status || '运行中';
+      setGlitch(!!scene.glitch);
+      narrativeEl.classList.toggle('decoder-box', !!scene.decoderStyle);
+      promptEl.textContent = scene.prompt || '';
+      inputWrap.classList.toggle('visible', !!scene.showInput);
+      optionsEl.innerHTML = '';
+      narrativeEl.innerHTML = '';
+      if (scene.image) {
+        const img = document.createElement('img');
+        img.src = scene.image;
+        img.className = 'scene-image';
+        narrativeEl.appendChild(img);
+      }
+      await typeText(narrativeEl, scene.text || '', 18, !!scene.isProto, () => currentRenderVersion === myVersion);
+      if (currentRenderVersion === myVersion) buildOptions(visibleOptions(scene), myVersion);
+    }
+
+    function buildOptions(options, version) {
+      optionsEl.innerHTML = '';
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.textContent = opt.label;
+        btn.onclick = async () => {
+          if (currentRenderVersion !== version) return;
+          playClickSound();
+          [...optionsEl.querySelectorAll('button')].forEach(b => b.disabled = true);
+          if (typeof opt.action === 'function') { opt.action(); return; }
+          if (opt.next) await renderScene(opt.next);
+        };
+        optionsEl.appendChild(btn);
+      });
+    }
+
+    function restart() {
+      state.scene = 'opening';
+      Object.keys(state.flags).forEach(k => state.flags[k] = false);
+      playerInput.value = '';
+      renderFlags();
+      renderScene('opening');
+    }
+
+    $('restartBtn').addEventListener('click', restart);
+    $('sendBtn').addEventListener('click', () => {
+      const value = playerInput.value.trim();
+      if (!value) return;
+      promptEl.textContent = `你输入了：${value}\n\n原型机正在等待你从预设选项中推进。`;
+      playerInput.value = '';
+    });
+    playerInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') $('sendBtn').click();
+    });
+
+    renderFlags();
+    renderScene('opening');
+  </script>
+</body>
+</html>
