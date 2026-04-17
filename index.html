@@ -87,8 +87,7 @@
     .screen {
       position: relative;
       min-height: calc(100vh - 48px);
-      display: flex;
-      flex-direction: column;
+      display: block;
       height: auto;
     }
 
@@ -132,7 +131,6 @@
     .main {
       padding: 24px;
       display: block;  /* 原来是 flex */
-      gap: 18px;       /* block 下 gap 无效，改用 margin */
     }
 
     .narrative {
