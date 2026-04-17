@@ -47,7 +47,8 @@
       display: flex;
       justify-content: center;
       align-items: stretch;
-      overflow: hidden;
+      overflow-y: auto;        /* 合并到这里，删掉后面那个单独的 body */
+      overflow-x: hidden;
     }
 
     body.glitch-mode {
@@ -72,6 +73,7 @@
       display: grid;
       grid-template-columns: 1fr 280px;
       gap: 18px;
+      align-items: start; 
     }
 
     .screen, .side {
@@ -87,8 +89,7 @@
       min-height: calc(100vh - 48px);
       display: flex;
       flex-direction: column;
-      overflow: hidden;
-      overflow-y: auto;
+      height: auto;
     }
 
     .scanlines::before {
@@ -130,23 +131,15 @@
 
     .main {
       padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      min-height: 0;
-      overflow: visible;
+      display: block;  /* 原来是 flex */
+      gap: 18px;       /* block 下 gap 无效，改用 margin */
     }
 
     .narrative {
       white-space: pre-wrap;
       line-height: 1.9;
-      font-size: 18px;
-      min-height: 0;
-      padding: 6px 2px;
-      position: relative;
-      display: flex;          /* ← 加这行 */
-      flex-direction: column; /* ← 加这行 */
-      pointer-events: none;
+      font-size: 18px;  /* 加回这行 */
+      margin-bottom: 18px;
     }
 
     .narrative.glitch {
@@ -172,6 +165,7 @@
     .options {
       display: grid;
       gap: 10px;
+      margin-top: 18px;
     }
 
     button.option, .ghost {
